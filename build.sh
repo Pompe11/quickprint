@@ -54,4 +54,12 @@ codesign --verify --deep --strict "$APP" && echo "签名校验通过"
 mkdir -p "$ROOT/dist"
 rm -rf "$OUT"
 ditto --norsrc --noextattr "$APP" "$OUT"
+
+# 顺手打个发布用的 zip：从 STAGE（干净目录）压，别从 dist 压——
+# 项目放在 iCloud 目录时 dist 里的 bundle 会被 FileProvider 打上扩展属性，
+# 解压后 codesign --verify 会报 resource fork / Finder information not allowed
+ZIP="$ROOT/dist/QuickPrint.zip"
+rm -f "$ZIP"
+COPYFILE_DISABLE=1 ditto -c -k --norsrc --noextattr --keepParent "$APP" "$ZIP"
 echo "完成：$OUT"
+echo "发布包：$ZIP"
