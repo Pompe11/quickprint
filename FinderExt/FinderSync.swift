@@ -18,9 +18,15 @@ final class FinderSync: FIFinderSync {
 
     override init() {
         super.init()
-        log("init ok")
-        // 监听所有位置，右键任何 PDF 都能看到
-        FIFinderSyncController.default().directoryURLs = [URL(fileURLWithPath: "/")]
+        // 监听范围：整个磁盘（沙箱里对 / 只授予只读观察，够用了）
+        // iCloud 云盘的 CloudDocs 是 FileProvider 域，光写 "/" 拿不到「文稿」「桌面」里的右键回调。
+        // 沙箱里通常看不到这个路径，能挂上就挂上，挂不上就靠 NSServices 兜底（见 README）。
+        var roots = [URL(fileURLWithPath: "/")]
+        let cloud = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Mobile Documents/com~apple~CloudDocs")
+        if FileManager.default.fileExists(atPath: cloud.path) { roots.append(cloud) }
+        FIFinderSyncController.default().directoryURLs = Set(roots)
+        let watched = FIFinderSyncController.default().directoryURLs.map(\.path).sorted().joined(separator: ",")
+        log("init ok watched=[\(watched)]")
     }
 
     override func menu(for menuKind: FIMenuKind) -> NSMenu? {
