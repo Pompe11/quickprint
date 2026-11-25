@@ -1,0 +1,29 @@
+name: build
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    # 需要带 macOS 26+ SDK 的镜像；旧 runner 上若用到新 API 会编译失败，按需改这里
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 选择 Xcode
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)/Contents/Developer"
+
+      - name: 构建
+        run: ./build.sh
+
+      - name: 校验签名
+        run: codesign --verify --deep --strict "dist/快印.app"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: QuickPrint-app
+          path: dist/快印.app
+          if-no-files-found: error
